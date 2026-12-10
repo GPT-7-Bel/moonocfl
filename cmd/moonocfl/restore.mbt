@@ -13,7 +13,11 @@ extern "js" fn new_directory(root : String, dest : String) -> String =
   #| }
 
 ///|
-extern "js" fn copy_new(source : String, dest : String, logical : String) -> String =
+extern "js" fn copy_new(
+  source : String,
+  dest : String,
+  logical : String,
+) -> String =
   #| (source,dest,logical) => {
   #|   try {
   #|     const fs=process.getBuiltinModule('fs'), p=process.getBuiltinModule('path');
@@ -43,19 +47,26 @@ extern "js" fn discard_owned_output(directory : String) -> String =
   #| }
 
 ///|
-fn restore(root : String, inv : @ocfl.Inventory, version : String, dest : String) -> Json raise {
+fn restore(
+  root : String,
+  inv : @ocfl.Inventory,
+  version : String,
+  dest : String,
+) -> Json raise {
   let entries = inv.list(version)
   let report = inspect_object(root, inv)
   if !report.errors.is_empty() {
     set_exit(1)
-    return {"restored": 0, "checks": Json(report)}
+    return { "restored": 0, "checks": Json(report) }
   }
   let directory = checked(new_directory(root, dest))
   try {
     for entry in entries {
       let source = locate(root, inv.manifest[entry.digest][0])
       let output = checked(copy_new(source, directory, entry.path))
-      guard checked(hash_host(output, inv.algorithm)) == entry.digest else { fail("restored bytes differ: " + entry.path) }
+      guard checked(hash_host(output, inv.algorithm)) == entry.digest else {
+        fail("restored bytes differ: " + entry.path)
+      }
     }
   } catch {
     err => {
@@ -63,5 +74,9 @@ fn restore(root : String, inv : @ocfl.Inventory, version : String, dest : String
       raise err
     }
   }
-  {"version": Json(version), "restored": Json(entries.length()), "warnings": Json(report.warnings)}
+  {
+    "version": Json(version),
+    "restored": Json(entries.length()),
+    "warnings": Json(report.warnings),
+  }
 }

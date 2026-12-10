@@ -1,0 +1,43 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "GPT-7-Bel/moonocfl"
+
+// Values
+pub fn parse_inventory(String) -> Inventory raise
+
+pub fn valid_path(String) -> Bool
+
+// Errors
+
+// Types and methods
+pub struct Change {
+  path : String
+  before : String?
+  after : String?
+} derive(Eq, ToJson)
+
+pub struct Entry {
+  path : String
+  digest : String
+} derive(Eq, ToJson)
+
+pub struct Inventory {
+  id : String
+  head : String
+  algorithm : String
+  content_directory : String
+  manifest : Map[String, Array[String]]
+  versions : Array[String]
+  states : Map[String, Map[String, String]]
+}
+pub fn Inventory::diff(Self, String, String) -> Array[Change] raise
+pub fn Inventory::list(Self, String) -> Array[Entry] raise
+pub fn Inventory::references(Self, String) -> Array[Use]
+
+pub struct Use {
+  version : String
+  path : String
+} derive(Eq, ToJson)
+
+// Type aliases
+
+// Traits

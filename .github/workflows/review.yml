@@ -1,0 +1,35 @@
+name: Independent archive review
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install MoonBit
+        run: |
+          curl --retry 3 -fsSL https://cli.moonbitlang.com/install/unix.sh -o "$RUNNER_TEMP/install-moon.sh"
+          bash "$RUNNER_TEMP/install-moon.sh"
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Test the library and build the CLI
+        run: |
+          moon version --all
+          moon check --target js
+          moon test --target js
+          moon build --target js
+      - name: Check authored samples and rejection paths
+        run: python3 tools/check_example.py
+      - uses: actions/checkout@v4
+        with:
+          repository: OCFL/fixtures
+          ref: d323fc207126becec066998b43408d998bf0fb1b
+          sparse-checkout: 1.1/good-objects/updates_all_actions
+          path: .fixture-source
+          persist-credentials: false
+      - name: Verify every logical file in every reference version
+        run: python3 tools/check_official.py --fixture .fixture-source/1.1/good-objects/updates_all_actions

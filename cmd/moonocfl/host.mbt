@@ -1,7 +1,11 @@
 ///|
 /// Reject links and special files before reading object-controlled paths.
 /// All paths below the supplied directory must round-trip on the host.
-extern "js" fn checked_path(root : String, relative : String, optional : Bool) -> String =
+extern "js" fn checked_path(
+  root : String,
+  relative : String,
+  optional : Bool,
+) -> String =
   #| (root, relative, optional) => {
   #|   try {
   #|     const fs = process.getBuiltinModule('fs'), path = process.getBuiltinModule('path');
@@ -41,7 +45,9 @@ extern "js" fn hash_host(path : String, algorithm : String) -> String =
 ///|
 fn checked(result : String) -> String raise {
   let value = result[1:].to_owned()
-  if result.has_prefix("-") { fail(value) }
+  if result.has_prefix("-") {
+    fail(value)
+  }
   value
 }
 
@@ -56,10 +62,14 @@ fn read_text(root : String, relative : String) -> String raise {
 }
 
 ///|
-fn file_hash(root : String, relative : String, algorithm : String) -> String raise {
+fn file_hash(
+  root : String,
+  relative : String,
+  algorithm : String,
+) -> String raise {
   checked(hash_host(locate(root, relative), algorithm))
 }
 
 ///|
-extern "js" fn set_exit(code : Int) -> Unit =
+extern "js" fn set_exit(code : Int32) -> Unit =
   #| code => { process.exitCode = code; }

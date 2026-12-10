@@ -11,8 +11,10 @@ pub fn valid_path(path : String) -> Bool {
 }
 
 ///|
-fn version_number(name : String) -> Int raise {
-  guard name.has_prefix("v") && name.length() >= 2 else { fail("invalid version: " + name) }
+fn version_number(name : String) -> Int32 raise {
+  guard name.has_prefix("v") && name.length() >= 2 else {
+    fail("invalid version: " + name)
+  }
   let mut n = 0
   for i = 1; i < name.length(); i = i + 1 {
     let digit = name[i].to_int() - 48
@@ -31,7 +33,9 @@ fn normalize_digest(value : String, algorithm : String) -> String raise {
   let lower = value.to_lower()
   guard lower.length() == length else { fail("wrong digest length: " + value) }
   for c in lower {
-    guard ('0' <= c && c <= '9') || ('a' <= c && c <= 'f') else { fail("invalid hex digest") }
+    guard ('0' <= c && c <= '9') || ('a' <= c && c <= 'f') else {
+      fail("invalid hex digest")
+    }
   }
   lower
 }
@@ -42,7 +46,9 @@ fn check_collisions(paths : Map[String, String]) -> Unit raise {
     let mut parent = ""
     for part in path.split("/") {
       if parent != "" {
-        guard !paths.contains(parent) else { fail("file used as directory: " + parent) }
+        guard !paths.contains(parent) else {
+          fail("file used as directory: " + parent)
+        }
         parent = parent + "/"
       }
       parent = parent + part.to_owned()

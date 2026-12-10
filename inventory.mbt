@@ -19,22 +19,34 @@ fn field_string(obj : Map[String, Json], name : String) -> String raise {
 }
 
 ///|
-fn field_object(obj : Map[String, Json], name : String) -> Map[String, Json] raise {
-  guard obj.get(name) is Some(Object(values)) else { fail("missing object: " + name) }
+fn field_object(
+  obj : Map[String, Json],
+  name : String,
+) -> Map[String, Json] raise {
+  guard obj.get(name) is Some(Object(values)) else {
+    fail("missing object: " + name)
+  }
   values
 }
 
 ///|
-fn path_table(obj : Map[String, Json], algorithm : String) -> Map[String, String] raise {
+fn path_table(
+  obj : Map[String, Json],
+  algorithm : String,
+) -> Map[String, String] raise {
   let paths = Map([])
   let seen = Map([])
   for key, value in obj {
     let digest = normalize_digest(key, algorithm)
     guard !seen.contains(digest) else { fail("duplicate digest key: " + key) }
     seen[digest] = true
-    guard value is Array(items) && !items.is_empty() else { fail("expected a list of paths") }
+    guard value is Array(items) && !items.is_empty() else {
+      fail("expected a list of paths")
+    }
     for item in items {
-      guard item is String(path) && valid_path(path) else { fail("invalid path") }
+      guard item is String(path) && valid_path(path) else {
+        fail("invalid path")
+      }
       guard !paths.contains(path) else { fail("duplicate path: " + path) }
       paths[path] = digest
     }
@@ -47,47 +59,76 @@ fn path_table(obj : Map[String, Json], algorithm : String) -> Map[String, String
 /// Read an OCFL 1.1 inventory and resolve every version's logical names to
 /// normalized content digests. Fails on inconsistent manifest/state references.
 pub fn parse_inventory(text : String) -> Inventory raise {
-  guard @json.parse(text) is Object(obj) else { fail("inventory must be a JSON object") }
-  guard field_string(obj, "type") == "https://ocfl.io/1.1/spec/#inventory" else { fail("expected OCFL 1.1 inventory") }
+  guard @json.parse(text) is Object(obj) else {
+    fail("inventory must be a JSON object")
+  }
+  guard field_string(obj, "type") == "https://ocfl.io/1.1/spec/#inventory" else {
+    fail("expected OCFL 1.1 inventory")
+  }
   let id = field_string(obj, "id")
   let head = field_string(obj, "head")
   let algorithm = field_string(obj, "digestAlgorithm")
-  guard algorithm == "sha256" || algorithm == "sha512" else { fail("unsupported primary digest: " + algorithm) }
-  let content_directory = if obj.contains("contentDirectory") { field_string(obj, "contentDirectory") } else { "content" }
-  guard valid_path(content_directory) && !content_directory.contains("/") else { fail("invalid contentDirectory") }
+  guard algorithm == "sha256" || algorithm == "sha512" else {
+    fail("unsupported primary digest: " + algorithm)
+  }
+  let content_directory = if obj.contains("contentDirectory") {
+    field_string(obj, "contentDirectory")
+  } else {
+    "content"
+  }
+  guard valid_path(content_directory) && !content_directory.contains("/") else {
+    fail("invalid contentDirectory")
+  }
   let blocks = field_object(obj, "versions")
   let count = version_number(head)
-  guard blocks.length() == count && blocks.contains(head) else { fail("version count inconsistent with head") }
+  guard blocks.length() == count && blocks.contains(head) else {
+    fail("version count inconsistent with head")
+  }
   let sequence = Array::make(count, "")
   let mut width = 0
   for name in blocks.keys() {
     let n = version_number(name)
-    guard n <= count && sequence[n - 1] == "" else { fail("version gap or duplicate number: " + name) }
-    if n == 1 && name != "v1" { width = name.length() }
+    guard n <= count && sequence[n - 1] == "" else {
+      fail("version gap or duplicate number: " + name)
+    }
+    if n == 1 && name != "v1" {
+      width = name.length()
+    }
     sequence[n - 1] = name
   }
   for i, name in sequence {
-    guard (width > 0 && name.length() == width) || (width == 0 && name == "v" + (i + 1).to_string()) else { fail("inconsistent version padding: " + name) }
+    guard (width > 0 && name.length() == width) ||
+      (width == 0 && name == "v" + (i + 1).to_string()) else {
+      fail("inconsistent version padding: " + name)
+    }
   }
   let manifest : Map[String, Array[String]] = Map([])
-  let earliest : Map[String, Int] = Map([])
+  let earliest : Map[String, Int32] = Map([])
   for path, digest in path_table(field_object(obj, "manifest"), algorithm) {
     let parts = path.split("/").collect()
-    guard parts.length() >= 3 && blocks.contains(parts[0].to_owned()) && parts[1] == content_directory else {
+    guard parts.length() >= 3 &&
+      blocks.contains(parts[0].to_owned()) &&
+      parts[1] == content_directory else {
       fail("invalid manifest location: " + path)
     }
     let n = version_number(parts[0].to_owned())
-    if earliest.get(digest).map_or(true, old => n < old) { earliest[digest] = n }
+    if earliest.get(digest).map_or(true, old => n < old) {
+      earliest[digest] = n
+    }
     match manifest.get(digest) {
       None => manifest[digest] = [path]
       Some(locations) => locations.push(path)
     }
   }
-  for locations in manifest.values() { locations.sort_by(String::lexical_compare) }
+  for locations in manifest.values() {
+    locations.sort_by(String::lexical_compare)
+  }
   let states = Map([])
   let used = Map([])
   for i, name in sequence {
-    guard blocks.get(name) is Some(Object(block)) else { fail("invalid version block: " + name) }
+    guard blocks.get(name) is Some(Object(block)) else {
+      fail("invalid version block: " + name)
+    }
     ignore(field_string(block, "created"))
     let state = path_table(field_object(block, "state"), algorithm)
     for digest in state.values() {
@@ -98,6 +139,16 @@ pub fn parse_inventory(text : String) -> Inventory raise {
     }
     states[name] = state
   }
-  guard used.length() == manifest.length() else { fail("manifest has unreferenced content") }
-  { id, head, algorithm, content_directory, manifest, versions: sequence, states }
+  guard used.length() == manifest.length() else {
+    fail("manifest has unreferenced content")
+  }
+  {
+    id,
+    head,
+    algorithm,
+    content_directory,
+    manifest,
+    versions: sequence,
+    states,
+  }
 }

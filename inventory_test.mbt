@@ -1,7 +1,9 @@
 ///|
 fn sample(head : String, path : String) -> String {
   let digest = "a".repeat(64)
-  $|{"id":"urn:test:sample","type":"https://ocfl.io/1.1/spec/#inventory","digestAlgorithm":"sha256","head":"\{head}","manifest":{"\{digest}":["\{head}/content/blob"]},"versions":{"\{head}":{"created":"2026-01-01T00:00:00Z","state":{"\{digest.to_upper()}":["\{path}","nested/copy"]}}}}
+  (
+    $|{"id":"urn:test:sample","type":"https://ocfl.io/1.1/spec/#inventory","digestAlgorithm":"sha256","head":"\{head}","manifest":{"\{digest}":["\{head}/content/blob"]},"versions":{"\{head}":{"created":"2026-01-01T00:00:00Z","state":{"\{digest.to_upper()}":["\{path}","nested/copy"]}}}}
+  )
 }
 
 ///|
@@ -18,7 +20,8 @@ test "logical aliases and mixed-case digests survive a padded version" {
 
 ///|
 test "ambiguous, duplicate and parent-relative names fail" {
-  for path in ["../outside", "/abs", "a//b", "nested", "nested/copy", "./x", "a/"] {
+  for
+    path in ["../outside", "/abs", "a//b", "nested", "nested/copy", "./x", "a/"] {
     let result = try? @moonocfl.parse_inventory(sample("v1", path))
     assert_true(result is Err(_))
   }

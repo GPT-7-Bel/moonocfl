@@ -1,0 +1,6 @@
+import {
+  "GPT-7-Bel/moonocfl" @ocfl,
+  "moonbitlang/core/env",
+}
+pkgtype(kind: "executable")
+supported_targets = "js"

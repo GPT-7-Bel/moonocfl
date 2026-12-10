@@ -26,8 +26,8 @@ fn field_object(obj : Map[String, Json], name : String) -> Map[String, Json] rai
 
 ///|
 fn path_table(obj : Map[String, Json], algorithm : String) -> Map[String, String] raise {
-  let paths = {}
-  let seen = {}
+  let paths = Map([])
+  let seen = Map([])
   for key, value in obj {
     let digest = normalize_digest(key, algorithm)
     guard !seen.contains(digest) else { fail("duplicate digest key: " + key) }
@@ -69,8 +69,8 @@ pub fn parse_inventory(text : String) -> Inventory raise {
   for i, name in sequence {
     guard (width > 0 && name.length() == width) || (width == 0 && name == "v" + (i + 1).to_string()) else { fail("inconsistent version padding: " + name) }
   }
-  let manifest : Map[String, Array[String]] = {}
-  let earliest : Map[String, Int] = {}
+  let manifest : Map[String, Array[String]] = Map([])
+  let earliest : Map[String, Int] = Map([])
   for path, digest in path_table(field_object(obj, "manifest"), algorithm) {
     let parts = path.split("/").collect()
     guard parts.length() >= 3 && blocks.contains(parts[0].to_owned()) && parts[1] == content_directory else {
@@ -83,9 +83,9 @@ pub fn parse_inventory(text : String) -> Inventory raise {
       Some(locations) => locations.push(path)
     }
   }
-  for locations in manifest.values() { locations.sort() }
-  let states = {}
-  let used = {}
+  for locations in manifest.values() { locations.sort_by(String::lexical_compare) }
+  let states = Map([])
+  let used = Map([])
   for i, name in sequence {
     guard blocks.get(name) is Some(Object(block)) else { fail("invalid version block: " + name) }
     ignore(field_string(block, "created"))

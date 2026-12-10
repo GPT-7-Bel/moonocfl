@@ -6,7 +6,12 @@ fn command(args : ArrayView[String]) -> Json raise {
   match args {
     ["restore", _, v, dest] => restore(root, inv, v, dest)
     ["list", _, v] => Json(inv.list(v))
-    ["diff", _, a, b] => Json(inv.diff(a, b))
+    ["diff", _, a, b] => {
+      let changes : Array[Json] = inv.diff(a, b).map(c => {
+        {"path": Json(c.path), "before": c.before.map_or(Json::null(), Json::string), "after": c.after.map_or(Json::null(), Json::string)}
+      })
+      Json(changes)
+    }
     ["verify", _] => {
       let report = inspect_object(root, inv)
       if !report.errors.is_empty() { set_exit(1) }

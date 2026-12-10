@@ -28,7 +28,7 @@ fn Inventory::state(self : Inventory, version : String) -> Map[String, String] r
 pub fn Inventory::list(self : Inventory, version : String) -> Array[Entry] raise {
   let state = self.state(version)
   let names = state.keys().collect()
-  names.sort()
+  names.sort_by(String::lexical_compare)
   names.map(path => { path, digest: state[path] })
 }
 
@@ -39,7 +39,7 @@ pub fn Inventory::diff(self : Inventory, before : String, after : String) -> Arr
   let rhs = self.state(after)
   let names = lhs.keys().collect()
   for path in rhs.keys() { if !lhs.contains(path) { names.push(path) } }
-  names.sort()
+  names.sort_by(String::lexical_compare)
   let result = []
   for path in names {
     let old = lhs.get(path)
@@ -57,7 +57,7 @@ pub fn Inventory::references(self : Inventory, digest : String) -> Array[Use] {
   for version in self.versions {
     let state = self.states[version]
     let names = state.keys().filter(p => state[p] == key).collect()
-    names.sort()
+    names.sort_by(String::lexical_compare)
     for path in names { result.push({ version, path }) }
   }
   result

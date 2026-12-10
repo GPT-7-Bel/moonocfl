@@ -45,7 +45,7 @@ fn check_collisions(paths : Map[String, String]) -> Unit raise {
         guard !paths.contains(parent) else { fail("file used as directory: " + parent) }
         parent = parent + "/"
       }
-      parent = parent + part.to_string()
+      parent = parent + part.to_owned()
     }
   }
 }

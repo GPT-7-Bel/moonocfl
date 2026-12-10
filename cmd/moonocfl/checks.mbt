@@ -66,7 +66,7 @@ fn inspect_object(root : String, inv : @ocfl.Inventory) -> Checks raise {
     }
   }
   let keys = inv.manifest.keys().collect()
-  keys.sort()
+  keys.sort_by(String::lexical_compare)
   for digest in keys {
     for path in inv.manifest[digest] {
       try {

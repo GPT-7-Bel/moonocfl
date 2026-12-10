@@ -22,15 +22,25 @@ test "logical aliases and mixed-case digests survive a padded version" {
 test "ambiguous, duplicate and parent-relative names fail" {
   for
     path in ["../outside", "/abs", "a//b", "nested", "nested/copy", "./x", "a/"] {
-    let result = try? @moonocfl.parse_inventory(sample("v1", path))
-    assert_true(result is Err(_))
+    let rejected = try {
+      ignore(@moonocfl.parse_inventory(sample("v1", path)))
+      false
+    } catch {
+      _ => true
+    }
+    assert_true(rejected)
   }
 }
 
 ///|
 test "version numbering starts at one" {
   for version in ["v0", "v-1", "v2", "v00", "0"] {
-    let result = try? @moonocfl.parse_inventory(sample(version, "ok"))
-    assert_true(result is Err(_))
+    let rejected = try {
+      ignore(@moonocfl.parse_inventory(sample(version, "ok")))
+      false
+    } catch {
+      _ => true
+    }
+    assert_true(rejected)
   }
 }

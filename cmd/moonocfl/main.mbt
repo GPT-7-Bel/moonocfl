@@ -4,6 +4,7 @@ fn command(args : ArrayView[String]) -> Json raise {
   let root = args[1]
   let inv = @ocfl.parse_inventory(read_text(root, "inventory.json"))
   match args {
+    ["restore", _, v, dest] => restore(root, inv, v, dest)
     ["list", _, v] => Json(inv.list(v))
     ["diff", _, a, b] => Json(inv.diff(a, b))
     ["verify", _] => {

@@ -1,12 +1,13 @@
 ///|
 /// Reject links and special files before reading object-controlled paths.
 /// All paths below the supplied directory must round-trip on the host.
-extern "js" fn checked_path(
+extern "js" fn checked_kind(
   root : String,
   relative : String,
   optional : Bool,
+  directory : Bool,
 ) -> String =
-  #| (root, relative, optional) => {
+  #| (root, relative, optional, directory) => {
   #|   try {
   #|     const fs = process.getBuiltinModule('fs'), path = process.getBuiltinModule('path');
   #|     if (!fs.lstatSync(root).isDirectory()) throw Error('object root must be a directory');
@@ -19,7 +20,7 @@ extern "js" fn checked_path(
   #|       current = path.join(current, part);
   #|       const st = fs.lstatSync(current, {throwIfNoEntry:false});
   #|       if (!st && optional && i === parts.length - 1) return '+';
-  #|       if (!st || !(i === parts.length - 1 ? st.isFile() : st.isDirectory())) throw Error('missing or unexpected file type: ' + relative);
+  #|       if (!st || !(i === parts.length - 1 && !directory ? st.isFile() : st.isDirectory())) throw Error('missing or unexpected file type: ' + relative);
   #|     }
   #|     return '+' + current;
   #|   } catch (e) { return '-' + e.message; }
@@ -53,7 +54,7 @@ fn checked(result : String) -> String raise {
 
 ///|
 fn locate(root : String, relative : String) -> String raise {
-  checked(checked_path(root, relative, false))
+  checked(checked_kind(root, relative, false, false))
 }
 
 ///|

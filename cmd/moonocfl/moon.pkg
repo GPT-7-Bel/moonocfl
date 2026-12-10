@@ -1,6 +1,7 @@
 import {
   "GPT-7-Bel/moonocfl" @ocfl,
   "moonbitlang/core/env",
+  "moonbitlang/core/json",
 }
 
 pkgtype(kind: "executable")

@@ -50,7 +50,7 @@ fn check_history(
 ) -> Unit raise {
   let prefix = version + "/"
   let name = prefix + "inventory.json"
-  let location = checked(checked_path(root, name, true))
+  let location = checked(checked_kind(root, name, true, false))
   if location == "" {
     warnings.push("version inventory absent: " + version)
     return
@@ -130,5 +130,7 @@ fn inspect_object(root : String, inv : @ocfl.Inventory) -> Checks raise {
       }
     }
   }
-  { errors, warnings, }
+  let report = { errors, warnings, }
+  check_content_tree(root, inv, report)
+  report
 }

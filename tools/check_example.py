@@ -44,6 +44,13 @@ def check(directory, algorithm):
     inside = root / "output"
     cli("restore", root, "v2", inside, ok=False)
     assert not inside.exists()
+    extra = root / "v1/content/untracked"
+    extra.write_bytes(b"orphan")
+    assert cli("verify", root, ok=False)["checks"]["errors"][0]["path"] == "v1/content/untracked"
+    extra.unlink()
+    extra.mkdir()
+    assert cli("verify", root, ok=False)["checks"]["errors"][0]["code"] == "content.empty_directory"
+    extra.rmdir()
 
     old_inventory = json.loads((root / "v1/inventory.json").read_bytes())
     old_state = old_inventory["versions"]["v1"]["state"]

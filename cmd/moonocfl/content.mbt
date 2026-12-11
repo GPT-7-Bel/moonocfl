@@ -38,6 +38,7 @@ fn check_content_tree(
             code: "content.empty_directory",
             path: relative,
             detail: "empty nested directory",
+            comparison: None,
             affected: [],
           })
         }
@@ -52,6 +53,7 @@ fn check_content_tree(
             code: "content.unexpected",
             path,
             detail: "unexpected " + kind + " in designated content directory",
+            comparison: None,
             affected: [],
           })
         }

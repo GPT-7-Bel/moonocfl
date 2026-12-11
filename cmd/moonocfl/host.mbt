@@ -35,7 +35,7 @@ extern "js" fn read_text_host(path : String) -> String =
 extern "js" fn hash_host(path : String, algorithm : String) -> String =
   #| (path, algorithm) => {
   #|   try {
-  #|     const fs = process.getBuiltinModule('fs'), h = process.getBuiltinModule('crypto').createHash(algorithm);
+  #|     const fs = process.getBuiltinModule('fs'), h = process.getBuiltinModule('crypto').createHash(algorithm === 'blake2b-512' ? 'blake2b512' : algorithm);
   #|     const fd = fs.openSync(path, 'r'), chunk = Buffer.alloc(65536);
   #|     try { for (let n; (n=fs.readSync(fd,chunk,0,chunk.length,null)) > 0;) h.update(chunk.subarray(0,n)); }
   #|     finally { fs.closeSync(fd); }

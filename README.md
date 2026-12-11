@@ -26,7 +26,7 @@ Use a stable, read-only input snapshot and a private writable output parent. All
 
 ## Library
 
-Add `GPT-7-Bel/moonocfl@0.1.0` to the consumer's `moon.mod` imports and `"GPT-7-Bel/moonocfl" @ocfl` to its `moon.pkg` imports. The library accepts UTF-8 inventory text already read by the caller. For example, this function returns every logical path in the requested version in lexical order.
+Add `GPT-7-Bel/moonocfl@0.2.0` to the consumer's `moon.mod` imports and `"GPT-7-Bel/moonocfl" @ocfl` to its `moon.pkg` imports. The library accepts UTF-8 inventory text already read by the caller. For example, this function returns every logical path in the requested version in lexical order.
 
 ```moonbit
 fn paths(text : String, version : String) -> Array[String] raise {
@@ -41,12 +41,14 @@ fn paths(text : String, version : String) -> Array[String] raise {
 
 The target is a **local OCFL 1.1 object reader and recovery tool**. The unit of work is one object directory with one root inventory. Version creation, storage-root layout discovery, remote object stores and extension-specific behavior are outside the project.
 
-| OCFL 1.1 object behavior | Version 0.1.0 | Final project target |
+| OCFL 1.1 object behavior | Version 0.2.0 | Final project target |
 | --- | --- | --- |
 | Version state and content addressing | SHA-512 and SHA-256 primary digests, mixed-case hex, padded version names, custom content directories, alias-preserving list/diff/restore | Retain these behaviors with independent good and bad fixture coverage |
-| Inventory and physical evidence | Declaration, root and present 1.1 history sidecars, historical logical-state consistency, latest inventory equality, streamed checks of every manifest location, unexpected content and nested empty directories | Add historical manifest-location validation and metadata consistency warnings; add a negative reference-fixture matrix |
-| Additional fixity and validation reporting | The primary digest is checked. Additional `fixity` blocks are outside the 0.1.0 verification result | Verify the five standard additional algorithms (MD5, SHA-1, SHA-256, SHA-512, BLAKE2b-512) when declared; report checked, failed and unsupported checks separately |
-| Input and output boundaries | Local 1.1 root and 1.1 version inventories, regular files, fresh destination, links rejected on traversed input paths, destination spelling must be representable on the host | Maintain a reproducible local recovery profile. Earlier OCFL inventory formats and full repository certification are outside this target |
+| Inventory and physical evidence | Declaration, root and present 1.0/1.1 history sidecars, historical logical-state consistency, latest inventory equality, streamed checks of every manifest location, unexpected content and nested empty directories | Add historical manifest-location validation and metadata consistency warnings; add a negative reference-fixture matrix |
+| Additional fixity and validation reporting | Every declared MD5, SHA-1, SHA-256, SHA-512 and BLAKE2b-512 value in the root and earlier inventories is compared against the physical file | Keep the five algorithms covered by positive and negative tests, including declarations found only in prior versions |
+| Input and output boundaries | Local 1.1 root with 1.0 or 1.1 version inventories in nondecreasing order, regular files, fresh destination, links rejected on traversed input paths, destination spelling must be representable on the host | Maintain a reproducible local recovery profile. Standalone 1.0 roots and full repository certification are outside this target |
+
+In `verify` output, `checks.fixity.passed` and `failed` count declared file digests by algorithm. The identical latest inventory and root are counted once. Unsupported optional algorithms appear in `skipped` and `warnings`. Each mismatch gives the inventory, physical path, algorithm, expected and actual digest, and the affected logical paths. A failed check stops restoration before a destination is created.
 
 The CLI is tested on the JS backend. This release does not implement the complete set of normative OCFL validation codes. A successful verification covers the checks listed above.
 
@@ -60,5 +62,15 @@ python tools/check_official.py
 ```
 
 The first Python check uses independently authored expected byte trees and Python's hashlib for both primary algorithms. It also checks changed history, extra files, damaged data and refused destinations. The second downloads just the pinned [official four-version reference object](https://github.com/OCFL/fixtures/tree/d323fc207126becec066998b43408d998bf0fb1b/1.1/good-objects/updates_all_actions) into a temporary directory. It checks the full trees (2, 4, 3 and 4 files), all three adjacent diffs and all eight affected references after a disposable payload is altered. Use `--fixture PATH` for an offline copy of that revision or `--gh` for GitHub CLI downloads. Tests never modify the supplied reference object.
+
+To reproduce the two compatibility checks, use the same JS build and a byte-preserving checkout of the official fixtures.
+
+```sh
+git clone --config core.autocrlf=false https://github.com/OCFL/fixtures.git ocfl-fixtures
+git -C ocfl-fixtures checkout d323fc207126becec066998b43408d998bf0fb1b
+python tools/check_compatibility.py ocfl-fixtures/1.1
+```
+
+The script compares all five restored logical files across the two versions of an upgraded object against original bytes. For a standalone example use `python tools/example.py upgraded-demo --upgraded`. The official E093 object's SHA-512 passes, but its MD5 for `v1/content/test.txt` differs. Both verify and restore must return exit code 1, with zero restored files and no destination.
 
 The MIT license covers this project's source. The offline example is generated from original data. The upstream reference object stays outside the distribution. See the [automated checks](https://github.com/GPT-7-Bel/moonocfl/actions/workflows/review.yml).

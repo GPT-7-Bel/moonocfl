@@ -28,8 +28,10 @@ jobs:
         with:
           repository: OCFL/fixtures
           ref: d323fc207126becec066998b43408d998bf0fb1b
-          sparse-checkout: 1.1/good-objects/updates_all_actions
+          sparse-checkout: 1.1
           path: .fixture-source
           persist-credentials: false
       - name: Verify every logical file in every reference version
         run: python3 tools/check_official.py --fixture .fixture-source/1.1/good-objects/updates_all_actions
+      - name: Restore upgraded objects and reject invalid additional fixity
+        run: python3 tools/check_compatibility.py .fixture-source/1.1

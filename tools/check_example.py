@@ -25,7 +25,8 @@ def file_tree(directory):
 def check(directory, algorithm):
     root = directory / algorithm
     expected = make_object(root, algorithm)
-    assert cli("verify", root)["checks"] == {"errors": [], "warnings": []}
+    checks = cli("verify", root)["checks"]
+    assert checks == {"errors": [], "warnings": [], "fixity": {"passed": {}, "failed": {}, "skipped": []}}
     for version, files in expected.items():
         entries = cli("list", root, version)
         assert entries == [{"path": p, "digest": hashlib.new(algorithm, files[p]).hexdigest()}

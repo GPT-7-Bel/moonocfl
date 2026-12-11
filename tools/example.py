@@ -16,7 +16,7 @@ def save_inventory(directory, inventory):
     )
 
 
-def make_object(root, algorithm="sha512"):
+def make_object(root, algorithm="sha512", upgraded=False):
     root.mkdir()
     (root / "0=ocfl_object_1.1").write_bytes(b"ocfl_object_1.1\n")
     inv = dict(id="urn:example:field-notes", head="v1", digestAlgorithm=algorithm,
@@ -37,7 +37,10 @@ def make_object(root, algorithm="sha512"):
         inv["head"] = v
         inv["versions"][v] = {"created": "2026-12-01T08:00:00Z", "state": copy.deepcopy(state),
                               "message": "Example field observation", "user": {"name": "Example archive"}}
-        save_inventory(root / v, inv)
+        version_inventory = dict(inv)
+        if upgraded and v == "v1":
+            version_inventory["type"] = "https://ocfl.io/1.0/spec/#inventory"
+        save_inventory(root / v, version_inventory)
     save_inventory(root, inv)
     return {
         "v1": {"readme.txt": notes, "measure.bin": data},
@@ -49,5 +52,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--algorithm", choices=["sha512", "sha256"], default="sha512")
+    parser.add_argument("--upgraded", action="store_true", help="retain the original OCFL 1.0 v1 inventory")
     args = parser.parse_args()
-    make_object(args.directory, args.algorithm)
+    make_object(args.directory, args.algorithm, args.upgraded)

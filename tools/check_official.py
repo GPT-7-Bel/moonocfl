@@ -65,7 +65,8 @@ def download(root, use_gh):
 
 
 def verify(root, workspace):
-    assert cli("verify", root)["checks"] == {"errors": [], "warnings": []}
+    checks = cli("verify", root)["checks"]
+    assert not checks["errors"] and not checks["warnings"]
     reference = {p: (root / p).read_bytes() for p in (A, B, C, D)}
     for version, state in STATES.items():
         expected = {p: reference[src] for p, src in state.items()}
@@ -83,7 +84,9 @@ def verify(root, workspace):
                                      after=hashlib.sha512(reference[rhs[p]]).hexdigest() if p in rhs else None))
         assert cli("diff", root, previous, current) == expected
     (root / A).write_bytes(b"damage in disposable object")
-    error, = cli("verify", root, ok=False)["checks"]["errors"]
+    errors = cli("verify", root, ok=False)["checks"]["errors"]
+    error, = [item for item in errors if item["code"] == "content.fixity"]
+    assert all(item["path"] == A for item in errors)
     assert error["code"] == "content.fixity" and error["path"] == A
     assert error["affected"] == [dict(version=v, path=p) for v, paths in STATES.items()
                                  for p in sorted(paths) if paths[p] == A]

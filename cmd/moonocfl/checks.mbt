@@ -1,13 +1,30 @@
 ///|
+priv struct Comparison {
+  inventory : String
+  algorithm : String
+  expected : String
+  actual : String?
+} derive(ToJson)
+
+///|
 priv struct Finding {
   code : String
   path : String
   detail : String
   affected : Array[@ocfl.Use]
+  comparison : Comparison?
+} derive(ToJson)
+
+///|
+priv struct AdditionalFixity {
+  passed : Map[String, Int32]
+  failed : Map[String, Int32]
+  skipped : Array[String]
 } derive(ToJson)
 
 ///|
 priv struct Checks {
+  fixity : AdditionalFixity
   errors : Array[Finding]
   warnings : Array[String]
 } derive(ToJson)
@@ -46,16 +63,27 @@ fn check_history(
   inv : @ocfl.Inventory,
   version : String,
   root_hash : String,
-  warnings : Array[String],
-) -> Unit raise {
+  previous_spec : String,
+  report : Checks,
+  actuals : Map[(String, String), String],
+  primary_by_path : Map[String, String],
+) -> String raise {
   let prefix = version + "/"
   let name = prefix + "inventory.json"
   let location = checked(checked_kind(root, name, true, false))
   if location == "" {
-    warnings.push("version inventory absent: " + version)
-    return
+    report.warnings.push("version inventory absent: " + version)
+    return previous_spec
   }
-  let old = @ocfl.parse_inventory(checked(read_text_host(location)))
+  let old = @ocfl.parse_version_inventory(checked(read_text_host(location)))
+  guard old.specification >= previous_spec else {
+    fail(
+      "OCFL specification downgrade from " +
+      previous_spec +
+      " to " +
+      old.specification,
+    )
+  }
   guard old.head == version &&
     old.id == inv.id &&
     old.content_directory == inv.content_directory else {
@@ -66,8 +94,9 @@ fn check_history(
     guard historical_hash == root_hash else {
       fail("latest inventory differs from root inventory")
     }
-    return
+    return old.specification
   }
+  check_additional(root, old, name, inv, primary_by_path, actuals, report)
   for v in old.versions {
     let a = old.list(v)
     let b = inv.list(v)
@@ -88,6 +117,71 @@ fn check_history(
       }
     }
   }
+  old.specification
+}
+
+///|
+fn check_additional(
+  root : String,
+  inventory : @ocfl.Inventory,
+  name : String,
+  current : @ocfl.Inventory,
+  primary_by_path : Map[String, String],
+  actuals : Map[(String, String), String],
+  report : Checks,
+) -> Unit {
+  for algorithm in inventory.unsupported_fixity {
+    let message = name + ": skipped unsupported fixity algorithm " + algorithm
+    report.fixity.skipped.push(message)
+    report.warnings.push(message)
+  }
+  let algorithms = inventory.fixity.keys().collect()
+  algorithms.sort_by(String::lexical_compare)
+  for algorithm in algorithms {
+    let table = inventory.fixity[algorithm]
+    let paths = table.keys().collect()
+    paths.sort_by(String::lexical_compare)
+    for path in paths {
+      let expected = table[path]
+      let key = (path, algorithm)
+      try {
+        let actual = match actuals.get(key) {
+          Some(value) => value
+          None => {
+            let value = file_hash(root, path, algorithm)
+            actuals[key] = value
+            value
+          }
+        }
+        guard actual == expected else { fail("digest mismatch") }
+        report.fixity.passed[algorithm] = report.fixity.passed
+          .get(algorithm)
+          .unwrap_or(0) +
+          1
+      } catch {
+        err => {
+          report.fixity.failed[algorithm] = report.fixity.failed
+            .get(algorithm)
+            .unwrap_or(0) +
+            1
+          report.errors.push({
+            code: "inventory.fixity",
+            path,
+            detail: err.to_string(),
+            comparison: Some({
+              inventory: name,
+              algorithm,
+              expected,
+              actual: actuals.get(key),
+            }),
+            affected: primary_by_path
+            .get(path)
+            .map_or([], digest => current.references(digest)),
+          })
+        }
+      }
+    }
+  }
 }
 
 ///|
@@ -99,13 +193,34 @@ fn inspect_object(root : String, inv : @ocfl.Inventory) -> Checks raise {
     fail("invalid OCFL 1.1 object declaration")
   }
   let root_hash = check_sidecar(root, "", inv.algorithm)
+  let report : Checks = {
+    errors,
+    warnings,
+    fixity: { passed: Map([]), failed: Map([]), skipped: [], },
+  }
+  let actuals = Map([])
+  let primary_by_path = Map([])
+  for digest, paths in inv.manifest {
+    for path in paths {
+      primary_by_path[path] = digest
+    }
+  }
+  check_additional(
+    root, inv, "inventory.json", inv, primary_by_path, actuals, report,
+  )
+  let mut previous_spec = "1.0"
   for version in inv.versions {
-    check_history(root, inv, version, root_hash, warnings) catch {
+    try {
+      previous_spec = check_history(
+        root, inv, version, root_hash, previous_spec, report, actuals, primary_by_path,
+      )
+    } catch {
       err =>
         errors.push({
           code: "inventory.history",
           path: version + "/inventory.json",
           detail: err.to_string(),
+          comparison: None,
           affected: [],
         })
     }
@@ -125,12 +240,12 @@ fn inspect_object(root : String, inv : @ocfl.Inventory) -> Checks raise {
             code: "content.fixity",
             path,
             detail: err.to_string(),
+            comparison: None,
             affected: inv.references(digest),
           })
       }
     }
   }
-  let report = { errors, warnings, }
   check_content_tree(root, inv, report)
   report
 }

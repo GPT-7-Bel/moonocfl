@@ -28,8 +28,19 @@ fn version_number(name : String) -> Int32 raise {
 }
 
 ///|
+fn digest_length(algorithm : String) -> Int32 {
+  match algorithm {
+    "md5" => 32
+    "sha1" => 40
+    "sha256" => 64
+    "sha512" | "blake2b-512" => 128
+    _ => 0
+  }
+}
+
+///|
 fn normalize_digest(value : String, algorithm : String) -> String raise {
-  let length = if algorithm == "sha512" { 128 } else { 64 }
+  let length = digest_length(algorithm)
   let lower = value.to_lower()
   guard lower.length() == length else { fail("wrong digest length: " + value) }
   for c in lower {

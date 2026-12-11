@@ -4,6 +4,8 @@ package "GPT-7-Bel/moonocfl"
 // Values
 pub fn parse_inventory(String) -> Inventory raise
 
+pub fn parse_version_inventory(String) -> Inventory raise
+
 pub fn valid_path(String) -> Bool
 
 // Errors
@@ -24,6 +26,9 @@ pub struct Inventory {
   id : String
   head : String
   algorithm : String
+  specification : String
+  fixity : Map[String, Map[String, String]]
+  unsupported_fixity : Array[String]
   content_directory : String
   manifest : Map[String, Array[String]]
   versions : Array[String]

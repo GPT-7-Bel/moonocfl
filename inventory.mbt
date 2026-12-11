@@ -4,6 +4,9 @@ pub struct Inventory {
   id : String
   head : String
   algorithm : String
+  specification : String
+  fixity : Map[String, Map[String, String]]
+  unsupported_fixity : Array[String]
   content_directory : String
   manifest : Map[String, Array[String]]
   versions : Array[String]
@@ -59,11 +62,25 @@ fn path_table(
 /// Read an OCFL 1.1 inventory and resolve every version's logical names to
 /// normalized content digests. Fails on inconsistent manifest/state references.
 pub fn parse_inventory(text : String) -> Inventory raise {
+  read_inventory(text, historical=false)
+}
+
+///|
+/// Parse a version-directory inventory inside a 1.1 object. The caller checks
+/// the nondecreasing specification sequence and the root/head equality.
+pub fn parse_version_inventory(text : String) -> Inventory raise {
+  read_inventory(text, historical=true)
+}
+
+///|
+fn read_inventory(text : String, historical~ : Bool) -> Inventory raise {
   guard @json.parse(text) is Object(obj) else {
     fail("inventory must be a JSON object")
   }
-  guard field_string(obj, "type") == "https://ocfl.io/1.1/spec/#inventory" else {
-    fail("expected OCFL 1.1 inventory")
+  let specification = match field_string(obj, "type") {
+    "https://ocfl.io/1.1/spec/#inventory" => "1.1"
+    "https://ocfl.io/1.0/spec/#inventory" if historical => "1.0"
+    other => fail("unsupported inventory type in this context: " + other)
   }
   let id = field_string(obj, "id")
   let head = field_string(obj, "head")
@@ -104,7 +121,27 @@ pub fn parse_inventory(text : String) -> Inventory raise {
   }
   let manifest : Map[String, Array[String]] = Map([])
   let earliest : Map[String, Int32] = Map([])
-  for path, digest in path_table(field_object(obj, "manifest"), algorithm) {
+  let locations = path_table(field_object(obj, "manifest"), algorithm)
+  let fixity = Map([])
+  let unsupported_fixity = []
+  if obj.contains("fixity") {
+    let blocks = field_object(obj, "fixity")
+    for name in blocks.keys() {
+      if digest_length(name) == 0 {
+        unsupported_fixity.push(name)
+        continue
+      }
+      let entries = path_table(field_object(blocks, name), name)
+      for path in entries.keys() {
+        guard locations.contains(path) else {
+          fail("fixity path absent from manifest: " + name + " " + path)
+        }
+      }
+      fixity[name] = entries
+    }
+    unsupported_fixity.sort_by(String::lexical_compare)
+  }
+  for path, digest in locations {
     let parts = path.split("/").collect()
     guard parts.length() >= 3 &&
       blocks.contains(parts[0].to_owned()) &&
@@ -144,6 +181,9 @@ pub fn parse_inventory(text : String) -> Inventory raise {
   }
   {
     id,
+    specification,
+    fixity,
+    unsupported_fixity,
     head,
     algorithm,
     content_directory,

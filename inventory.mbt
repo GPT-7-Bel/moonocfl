@@ -115,14 +115,15 @@ fn read_inventory(text : String, historical~ : Bool) -> Inventory raise {
     sequence[n - 1] = name
   }
   for i, name in sequence {
-    guard (width > 0 && name.length() == width) ||
+    guard (width > 0 && name.length() == width && name.has_prefix("v0")) ||
       (width == 0 && name == "v" + (i + 1).to_string()) else {
       fail("inconsistent version padding: " + name)
     }
   }
   let manifest : Map[String, Array[String]] = Map([])
   let earliest : Map[String, Int32] = Map([])
-  let locations = path_table(field_object(obj, "manifest"), algorithm)
+  let raw_manifest = field_object(obj, "manifest")
+  let locations = path_table(raw_manifest, algorithm)
   let fixity = Map([])
   let unsupported_fixity = []
   if obj.contains("fixity") {
@@ -169,7 +170,15 @@ fn read_inventory(text : String, historical~ : Bool) -> Inventory raise {
       fail("invalid version block: " + name)
     }
     metadata[name] = parse_metadata(block, name)
-    let state = path_table(field_object(block, "state"), algorithm)
+    let raw_state = field_object(block, "state")
+    // E050 is an exact JSON key reference. Normalize hex only after the
+    // reference has been checked in the inventory's original spelling.
+    for key in raw_state.keys() {
+      guard raw_manifest.contains(key) else {
+        fail(name + ": state digest has no exact manifest key: " + key)
+      }
+    }
+    let state = path_table(raw_state, algorithm)
     for digest in state.values() {
       guard earliest.get(digest) is Some(first) && first <= i + 1 else {
         fail(name + " references absent or future content: " + digest)

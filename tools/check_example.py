@@ -13,7 +13,7 @@ REPO = Path(__file__).resolve().parents[1]
 def cli(*args, ok=True):
     js = next((REPO / "_build/js/debug/build/cmd/moonocfl").glob("moonocfl.js"))
     result = subprocess.run(["node", js, *map(str, args)], capture_output=True, text=True, encoding="utf-8")
-    assert (result.returncode == 0) == ok, (args, result.returncode, result.stdout, result.stderr)
+    assert result.returncode == (0 if ok else 1), (args, result.returncode, result.stdout, result.stderr)
     return json.loads(result.stdout)
 
 

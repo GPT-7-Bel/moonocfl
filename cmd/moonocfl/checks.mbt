@@ -97,31 +97,8 @@ fn check_history(
     return old.specification
   }
   check_additional(root, old, name, inv, primary_by_path, actuals, report)
-  for v in old.versions {
-    for field in old.metadata[v].changed_fields(inv.metadata[v]) {
-      report.warnings.push(
-        "W011 " + name + " versions/" + v + "/" + field + " differs from root",
-      )
-    }
-    let a = old.list(v)
-    let b = inv.list(v)
-    guard a.length() == b.length() else {
-      fail("historical path count differs: " + v)
-    }
-    for i, entry in a {
-      guard b[i].path == entry.path else {
-        fail("historical path differs: " + v + "/" + entry.path)
-      }
-      let expected = if old.algorithm == inv.algorithm {
-        b[i].digest
-      } else {
-        file_hash(root, inv.manifest[b[i].digest][0], old.algorithm)
-      }
-      guard entry.digest == expected else {
-        fail("historical logical content differs: " + v + "/" + entry.path)
-      }
-    }
-  }
+  compare_locations(root, inv, old, name, actuals, report)
+  compare_states(inv, old, primary_by_path, name, report)
   old.specification
 }
 
@@ -150,14 +127,7 @@ fn check_additional(
       let expected = table[path]
       let key = (path, algorithm)
       try {
-        let actual = match actuals.get(key) {
-          Some(value) => value
-          None => {
-            let value = file_hash(root, path, algorithm)
-            actuals[key] = value
-            value
-          }
-        }
+        let actual = measured(root, path, algorithm, actuals)
         guard actual == expected else { fail("digest mismatch") }
         report.fixity.passed[algorithm] = report.fixity.passed
           .get(algorithm)
@@ -204,12 +174,7 @@ fn inspect_object(root : String, inv : @ocfl.Inventory) -> Checks raise {
     fixity: { passed: Map([]), failed: Map([]), skipped: [], },
   }
   let actuals = Map([])
-  let primary_by_path = Map([])
-  for digest, paths in inv.manifest {
-    for path in paths {
-      primary_by_path[path] = digest
-    }
-  }
+  let primary_by_path = inv.locations()
   check_additional(
     root, inv, "inventory.json", inv, primary_by_path, actuals, report,
   )
@@ -235,7 +200,7 @@ fn inspect_object(root : String, inv : @ocfl.Inventory) -> Checks raise {
   for digest in keys {
     for path in inv.manifest[digest] {
       try {
-        let actual = file_hash(root, path, inv.algorithm)
+        let actual = measured(root, path, inv.algorithm, actuals)
         if actual != digest {
           fail("expected " + digest + ", found " + actual)
         }

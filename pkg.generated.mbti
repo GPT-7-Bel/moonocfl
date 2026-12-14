@@ -43,7 +43,19 @@ pub struct Inventory {
 }
 pub fn Inventory::diff(Self, String, String) -> Array[Change] raise
 pub fn Inventory::list(Self, String) -> Array[Entry] raise
+pub fn Inventory::location_changes(Self, Self) -> Array[LocationChange] raise
+pub fn Inventory::locations(Self) -> Map[String, String]
 pub fn Inventory::references(Self, String) -> Array[Use]
+
+pub struct LocationChange {
+  path : String
+  issue : String
+  historical : String?
+  current : String?
+} derive(Eq, ToJson)
+pub fn LocationChange::equal(Self, Self) -> Bool
+pub fn LocationChange::not_equal(Self, Self) -> Bool
+pub fn LocationChange::to_json(Self) -> Json
 
 pub struct Use {
   version : String

@@ -60,18 +60,12 @@ fn restore(
     return { "restored": 0, "checks": Json(report) }
   }
   let directory = checked(new_directory(root, dest))
-  try {
-    for entry in entries {
-      let source = locate(root, inv.manifest[entry.digest][0])
-      let output = checked(copy_new(source, directory, entry.path))
-      guard checked(hash_host(output, inv.algorithm)) == entry.digest else {
-        fail("restored bytes differ: " + entry.path)
-      }
-    }
-  } catch {
-    err => {
-      ignore(checked(discard_owned_output(directory)))
-      raise err
+  errdefer ignore(checked(discard_owned_output(directory)))
+  for entry in entries {
+    let source = locate(root, inv.manifest[entry.digest][0])
+    let output = checked(copy_new(source, directory, entry.path))
+    guard checked(hash_host(output, inv.algorithm)) == entry.digest else {
+      fail("restored bytes differ: " + entry.path)
     }
   }
   {

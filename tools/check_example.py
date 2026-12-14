@@ -26,7 +26,8 @@ def check(directory, algorithm):
     root = directory / algorithm
     expected = make_object(root, algorithm)
     checks = cli("verify", root)["checks"]
-    assert checks == {"errors": [], "warnings": [], "fixity": {"passed": {}, "failed": {}, "skipped": []}}
+    warnings = ["W004 inventory.json uses SHA-256"] if algorithm == "sha256" else []
+    assert checks == {"errors": [], "warnings": warnings, "fixity": {"passed": {}, "failed": {}, "skipped": []}}
     for version, files in expected.items():
         entries = cli("list", root, version)
         assert entries == [{"path": p, "digest": hashlib.new(algorithm, files[p]).hexdigest()}
@@ -60,7 +61,7 @@ def check(directory, algorithm):
     assert cli("verify", root, ok=False)["checks"]["errors"][0]["code"] == "inventory.history"
     (root / "v1/inventory.json").unlink()
     (root / ("v1/inventory.json." + algorithm)).unlink()
-    assert cli("verify", root)["checks"]["warnings"] == ["version inventory absent: v1"]
+    assert cli("verify", root)["checks"]["warnings"] == warnings + ["W010 version inventory absent: v1"]
     shared = root / "v1/content/b"
     shared.write_bytes(b"incorrect")
     error, = cli("verify", root, ok=False)["checks"]["errors"]

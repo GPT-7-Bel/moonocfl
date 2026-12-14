@@ -27,12 +27,10 @@ fn check_content_tree(
     }
     let pending = [(base, start)]
     while pending.pop() is Some((relative, directory)) {
-      let entries : Array[(String, String)] = @json.from_json(
-        @json.parse(checked(directory_items(directory))),
-      )
+      let entries = children(directory)
       if entries.is_empty() {
         if relative == base {
-          report.warnings.push("empty content directory: " + relative)
+          report.warnings.push("W003 empty content directory: " + relative)
         } else {
           report.errors.push({
             code: "content.empty_directory",

@@ -72,10 +72,21 @@ fn check_history(
   let name = prefix + "inventory.json"
   let location = checked(checked_kind(root, name, true, false))
   if location == "" {
-    report.warnings.push("version inventory absent: " + version)
+    inspect_version(root, version, inv.content_directory, None, report)
+    report.warnings.push("W010 version inventory absent: " + version)
     return previous_spec
   }
   let old = @ocfl.parse_version_inventory(checked(read_text_host(location)))
+  inspect_version(
+    root,
+    version,
+    inv.content_directory,
+    Some(old.algorithm),
+    report,
+  )
+  if old.algorithm == "sha256" && old.algorithm != inv.algorithm {
+    report.warnings.push("W004 " + name + " uses SHA-256")
+  }
   guard old.specification >= previous_spec else {
     fail(
       "OCFL specification downgrade from " +
@@ -173,6 +184,8 @@ fn inspect_object(root : String, inv : @ocfl.Inventory) -> Checks raise {
     warnings,
     fixity: { passed: Map([]), failed: Map([]), skipped: [], },
   }
+  inspect_layout(root, inv, report)
+  inventory_advice(inv, report)
   let actuals = Map([])
   let primary_by_path = inv.locations()
   check_additional(

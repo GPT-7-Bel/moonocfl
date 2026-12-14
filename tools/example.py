@@ -36,7 +36,7 @@ def make_object(root, algorithm="sha512", upgraded=False):
             inv["manifest"][h(payload)] = [f"{v}/content/{name}"]
         inv["head"] = v
         inv["versions"][v] = {"created": "2026-12-01T08:00:00Z", "state": copy.deepcopy(state),
-                              "message": "Example field observation", "user": {"name": "Example archive"}}
+                              "message": "Example field observation", "user": {"name": "Example archive", "address": "https://example.org/curator"}}
         version_inventory = dict(inv)
         if upgraded and v == "v1":
             version_inventory["type"] = "https://ocfl.io/1.0/spec/#inventory"

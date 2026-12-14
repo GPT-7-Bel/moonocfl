@@ -35,6 +35,7 @@ pub fn Inventory::location_changes(
   prior : Inventory,
 ) -> Array[LocationChange] raise {
   guard prior.id == self.id &&
+    prior.content_directory_declared == self.content_directory_declared &&
     prior.content_directory == self.content_directory &&
     prior.versions.length() <= self.versions.length() else {
     fail("incompatible inventory identity, directory or version count")

@@ -8,6 +8,7 @@ pub struct Inventory {
   fixity : Map[String, Map[String, String]]
   unsupported_fixity : Array[String]
   content_directory : String
+  content_directory_declared : Bool
   manifest : Map[String, Array[String]]
   versions : Array[String]
   metadata : Map[String, VersionMetadata]
@@ -75,13 +76,23 @@ pub fn parse_version_inventory(text : String) -> Inventory raise {
 
 ///|
 fn read_inventory(text : String, historical~ : Bool) -> Inventory raise {
-  guard @json.parse(text) is Object(obj) else {
-    fail("inventory must be a JSON object")
-  }
+  let tree = @json.parse(text)
+  check_member_count(text, tree)
+  guard tree is Object(obj) else { fail("inventory must be a JSON object") }
   let specification = match field_string(obj, "type") {
     "https://ocfl.io/1.1/spec/#inventory" => "1.1"
     "https://ocfl.io/1.0/spec/#inventory" if historical => "1.0"
     other => fail("unsupported inventory type in this context: " + other)
+  }
+  if specification == "1.1" {
+    allowed_keys(
+      obj,
+      [
+        "id", "type", "head", "digestAlgorithm", "contentDirectory", "manifest",
+        "versions", "fixity",
+      ],
+      "inventory",
+    )
   }
   let id = field_string(obj, "id")
   let head = field_string(obj, "head")
@@ -169,6 +180,12 @@ fn read_inventory(text : String, historical~ : Bool) -> Inventory raise {
     guard blocks.get(name) is Some(Object(block)) else {
       fail("invalid version block: " + name)
     }
+    if specification == "1.1" {
+      allowed_keys(block, ["created", "state", "message", "user"], name)
+      if block.get("user") is Some(Object(agent)) {
+        allowed_keys(agent, ["name", "address"], name + "/user")
+      }
+    }
     metadata[name] = parse_metadata(block, name)
     let raw_state = field_object(block, "state")
     // E050 is an exact JSON key reference. Normalize hex only after the
@@ -198,6 +215,7 @@ fn read_inventory(text : String, historical~ : Bool) -> Inventory raise {
     head,
     algorithm,
     content_directory,
+    content_directory_declared: obj.contains("contentDirectory"),
     manifest,
     versions: sequence,
     metadata,

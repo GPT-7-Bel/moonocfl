@@ -49,3 +49,24 @@ test "metadata comparisons ignore key order and detect an added empty message" {
     assert_true(rejected)
   }
 }
+
+///|
+test "duplicate keys cannot overwrite a state, even with escaped spelling" {
+  let t = "2020-01-03T12:00:00Z"
+  let extra =
+    #|,"message":"a colon: a quote \" and a slash \\"
+  assert_true(dated(t, extra).message is Some(_))
+  for
+    fields in [
+      ",\"state\":{}", ",\"\\u0073tate\":{}", ",\"message\":\"A\",\"message\":\"B\"",
+      ",\"user\":{\"name\":\"A\",\"name\":\"B\"}", ",\"custom\":123", ",\"user\":{\"name\":\"A\",\"custom\":true}",
+    ] {
+    let rejected = try {
+      ignore(dated(t, fields))
+      false
+    } catch {
+      _ => true
+    }
+    assert_true(rejected)
+  }
+}

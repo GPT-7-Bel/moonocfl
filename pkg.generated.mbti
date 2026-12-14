@@ -36,6 +36,7 @@ pub struct Inventory {
   fixity : Map[String, Map[String, String]]
   unsupported_fixity : Array[String]
   content_directory : String
+  content_directory_declared : Bool
   manifest : Map[String, Array[String]]
   versions : Array[String]
   metadata : Map[String, VersionMetadata]

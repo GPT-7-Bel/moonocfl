@@ -97,6 +97,7 @@ fn check_history(
   }
   guard old.head == version &&
     old.id == inv.id &&
+    old.content_directory_declared == inv.content_directory_declared &&
     old.content_directory == inv.content_directory else {
     fail("historical identity, head or content directory mismatch")
   }

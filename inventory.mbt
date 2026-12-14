@@ -10,6 +10,7 @@ pub struct Inventory {
   content_directory : String
   manifest : Map[String, Array[String]]
   versions : Array[String]
+  metadata : Map[String, VersionMetadata]
   states : Map[String, Map[String, String]]
 }
 
@@ -160,13 +161,14 @@ fn read_inventory(text : String, historical~ : Bool) -> Inventory raise {
   for locations in manifest.values() {
     locations.sort_by(String::lexical_compare)
   }
+  let metadata = Map([])
   let states = Map([])
   let used = Map([])
   for i, name in sequence {
     guard blocks.get(name) is Some(Object(block)) else {
       fail("invalid version block: " + name)
     }
-    ignore(field_string(block, "created"))
+    metadata[name] = parse_metadata(block, name)
     let state = path_table(field_object(block, "state"), algorithm)
     for digest in state.values() {
       guard earliest.get(digest) is Some(first) && first <= i + 1 else {
@@ -189,6 +191,7 @@ fn read_inventory(text : String, historical~ : Bool) -> Inventory raise {
     content_directory,
     manifest,
     versions: sequence,
+    metadata,
     states,
   }
 }

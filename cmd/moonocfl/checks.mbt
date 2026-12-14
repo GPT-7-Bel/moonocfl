@@ -98,6 +98,11 @@ fn check_history(
   }
   check_additional(root, old, name, inv, primary_by_path, actuals, report)
   for v in old.versions {
+    for field in old.metadata[v].changed_fields(inv.metadata[v]) {
+      report.warnings.push(
+        "W011 " + name + " versions/" + v + "/" + field + " differs from root",
+      )
+    }
     let a = old.list(v)
     let b = inv.list(v)
     guard a.length() == b.length() else {

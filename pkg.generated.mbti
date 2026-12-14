@@ -16,11 +16,17 @@ pub struct Change {
   before : String?
   after : String?
 } derive(Eq, ToJson)
+pub fn Change::equal(Self, Self) -> Bool
+pub fn Change::not_equal(Self, Self) -> Bool
+pub fn Change::to_json(Self) -> Json
 
 pub struct Entry {
   path : String
   digest : String
 } derive(Eq, ToJson)
+pub fn Entry::equal(Self, Self) -> Bool
+pub fn Entry::not_equal(Self, Self) -> Bool
+pub fn Entry::to_json(Self) -> Json
 
 pub struct Inventory {
   id : String
@@ -32,6 +38,7 @@ pub struct Inventory {
   content_directory : String
   manifest : Map[String, Array[String]]
   versions : Array[String]
+  metadata : Map[String, VersionMetadata]
   states : Map[String, Map[String, String]]
 }
 pub fn Inventory::diff(Self, String, String) -> Array[Change] raise
@@ -42,6 +49,19 @@ pub struct Use {
   version : String
   path : String
 } derive(Eq, ToJson)
+pub fn Use::equal(Self, Self) -> Bool
+pub fn Use::not_equal(Self, Self) -> Bool
+pub fn Use::to_json(Self) -> Json
+
+pub struct VersionMetadata {
+  created : String
+  message : String?
+  user : Json?
+} derive(Eq, ToJson)
+pub fn VersionMetadata::changed_fields(Self, Self) -> Array[String]
+pub fn VersionMetadata::equal(Self, Self) -> Bool
+pub fn VersionMetadata::not_equal(Self, Self) -> Bool
+pub fn VersionMetadata::to_json(Self) -> Json
 
 // Type aliases
 
